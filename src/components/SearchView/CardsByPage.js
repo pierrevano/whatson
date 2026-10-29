@@ -58,7 +58,7 @@ const getDataURL = (
 ) => {
   if (kindURL === "search" && isImdbId(search)) {
     return getWhatsonApiUrl(
-      `${config.base_render_api}/?imdbId=${search.trim().toLowerCase()}&append_to_response=mojo&page=${page}`,
+      `${config.base_render_api}/?imdbId=${search.trim().toLowerCase()}&item_type=movie,tvshow&append_to_response=mojo&page=${page}`,
     );
   }
 

@@ -94,7 +94,7 @@ describe("CardsByPage", () => {
     );
 
     expect(useFetchWithStatusCode).toHaveBeenCalledWith(
-      `${config.base_render_api}/?imdbId=tt0903747&append_to_response=mojo&page=1`,
+      `${config.base_render_api}/?imdbId=tt0903747&item_type=movie,tvshow&append_to_response=mojo&page=1`,
     );
     expect(screen.getAllByText("Card")).toHaveLength(1);
   });
@@ -140,7 +140,7 @@ describe("CardsByPage", () => {
     );
 
     expect(useFetchWithStatusCode).not.toHaveBeenCalledWith(
-      `${config.base_render_api}/?imdbId=tt0903747&append_to_response=mojo&page=1`,
+      `${config.base_render_api}/?imdbId=tt0903747&item_type=movie,tvshow&append_to_response=mojo&page=1`,
     );
   });
 
