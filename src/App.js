@@ -1,7 +1,6 @@
 import config from "./config";
 import consoleMessage from "utils/consoleMessage";
 import Footer from "components/Footer";
-import { getWhatsonApiUrl } from "utils/getWhatsonApiUrl";
 import { lazy, Suspense, useEffect, useState } from "react";
 import LoaderIcon from "components/LoaderIcon";
 import Navbar from "components/Navbar";
@@ -47,7 +46,9 @@ const App = () => {
   useEffect(() => {
     const checkAPIStatus = async () => {
       try {
-        const response = await fetch(getWhatsonApiUrl(config.base_render_api));
+        const response = await fetch(
+          new URL("/health", config.base_render_api).href,
+        );
         if (response.status === 200) {
           setLoading(false);
         }

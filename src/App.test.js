@@ -6,7 +6,7 @@ import App from "./App";
 jest.mock("./config", () => ({
   __esModule: true,
   default: {
-    base_render_api: "https://health.test",
+    base_render_api: "https://whatson-api.onrender.com",
     umami_script_url: "",
     umami_website_id: "",
   },
@@ -65,7 +65,7 @@ describe("App bootstrap", () => {
     expect(screen.queryByText("SearchView")).not.toBeInTheDocument();
   });
 
-  it("renders routes after a successful health check", async () => {
+  it("calls the production health endpoint and renders routes after success", async () => {
     mockFetch.mockResolvedValueOnce({ status: 200 });
 
     render(
@@ -78,6 +78,9 @@ describe("App bootstrap", () => {
 
     await waitFor(() =>
       expect(screen.getByText("SearchView")).toBeInTheDocument(),
+    );
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://whatson-api.onrender.com/health",
     );
   });
 
