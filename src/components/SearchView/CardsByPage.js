@@ -6,36 +6,14 @@ import { getKindByURL } from "utils/kind";
 import { getParameters } from "utils/getParameters";
 import { getWhatsonApiUrl } from "utils/getWhatsonApiUrl";
 import InfoScreen from "components/InfoScreen";
-import queryString from "query-string";
 import useFetchWithStatusCode from "utils/useFetchWithStatusCode";
 import { useInView } from "react-intersection-observer";
 import { useStorageString } from "utils/useStorageString";
 
-const queryStringParsed = queryString.parse(window.location.search);
-const api_key_query = queryStringParsed.api_key;
-const directors_query = queryStringParsed.directors;
-const genres_query = queryStringParsed.genres;
-const is_active_query = queryStringParsed.is_active;
-const item_type_query = queryStringParsed.item_type;
-const minimum_ratings_query = queryStringParsed.minimum_ratings;
-const must_see_query = queryStringParsed.must_see;
-const platforms_query = queryStringParsed.platforms;
-const popularity_filters_query = queryStringParsed.popularity_filters;
-const top_ranking_order_query = queryStringParsed.top_ranking_order;
-const mojo_rank_order_query = queryStringParsed.mojo_rank_order;
-const sort_by_query = queryStringParsed.sort_by;
-const order_query = queryStringParsed.order;
-const ratings_filters_query = queryStringParsed.ratings_filters;
-const release_date_query = queryStringParsed.release_date;
-const production_companies_query = queryStringParsed.production_companies;
-const runtime_query = queryStringParsed.runtime;
-const seasons_number_query = queryStringParsed.seasons_number;
-const status_query = queryStringParsed.status;
-
 const isImdbId = (value) => /^tt\d+$/i.test(value?.trim());
 
 const getDataURL = (
-  api_key,
+  query,
   directors,
   genres,
   is_active,
@@ -63,44 +41,44 @@ const getDataURL = (
   }
 
   const parameters = getParameters(
-    genres_query,
+    query.genres,
     genres,
-    is_active_query,
+    query.is_active,
     is_active,
-    item_type_query,
+    query.item_type,
     item_type,
-    minimum_ratings_query,
+    query.minimum_ratings,
     minimum_ratings,
-    must_see_query,
+    query.must_see,
     must_see,
-    platforms_query,
+    query.platforms,
     platforms,
-    popularity_filters_query,
+    query.popularity_filters,
     popularity_filters,
-    top_ranking_order_query,
+    query.top_ranking_order,
     top_ranking_order,
-    mojo_rank_order_query,
+    query.mojo_rank_order,
     mojo_rank_order,
-    release_date_query,
+    query.release_date,
     release_date,
-    runtime_query,
+    query.runtime,
     runtime,
-    seasons_number_query,
+    query.seasons_number,
     seasons_number,
-    status_query,
+    query.status,
     status,
-    api_key_query,
-    api_key,
+    undefined,
+    undefined,
     undefined,
     "mojo",
-    ratings_filters_query,
+    query.ratings_filters,
     ratings_filters,
-    directors_query,
+    query.directors,
     directors,
-    production_companies_query,
+    query.production_companies,
     production_companies,
-    sort_by_query,
-    order_query,
+    query.sort_by,
+    query.order,
   );
 
   if (
@@ -130,110 +108,39 @@ const InfiniteScroll = ({ page, setPage }) => {
  * @param {function} props.setPage - The function to set the current page number.
  * @param {boolean} props.isLastPage - A boolean indicating if the current page is the last page.
  * @param {string} props.kindURL - The kind of URL to fetch data from.
+ * @param {Object} [props.query] - The current page's query parameters.
  * @returns The list of cards to be rendered.
  */
-const CardsByPage = ({ search, page, setPage, isLastPage, kindURL }) => {
-  const [api_key, setApiKey] = useStorageString("api_key", "");
-  const [directors_value, setDirectorsValue] = useStorageString(
-    "directors",
+const CardsByPage = ({
+  search,
+  page,
+  setPage,
+  isLastPage,
+  kindURL,
+  query = {},
+}) => {
+  const [directors_value] = useStorageString("directors", "");
+  const [genres_value] = useStorageString("genres", "");
+  const [is_active] = useStorageString("is_active", config.is_active);
+  const [item_type] = useStorageString("item_type", config.item_type);
+  const [minimum_ratings_value] = useStorageString("minimum_ratings", "");
+  const [must_see_value] = useStorageString("must_see", "");
+  const [platforms_value] = useStorageString("platforms", "");
+  const [popularity_filters] = useStorageString("popularity_filters", "");
+  const [top_ranking_order] = useStorageString("top_ranking_order", "");
+  const [mojo_rank_order] = useStorageString("mojo_rank_order", "");
+  const [ratings_filters] = useStorageString("ratings_filters", "");
+  const [release_date] = useStorageString("release_date", config.release_date);
+  const [production_companies_value] = useStorageString(
+    "production_companies",
     "",
   );
-  const [genres_value, setGenresValue] = useStorageString("genres", "");
-  const [is_active, setIsActive] = useStorageString(
-    "is_active",
-    config.is_active,
-  );
-  const [item_type, setItemType] = useStorageString(
-    "item_type",
-    config.item_type,
-  );
-  const [minimum_ratings_value, setMinRatingsValue] = useStorageString(
-    "minimum_ratings",
-    "",
-  );
-  const [must_see_value, setMustSeeValue] = useStorageString("must_see", "");
-  const [platforms_value, setPlatformsValue] = useStorageString(
-    "platforms",
-    "",
-  );
-  const [popularity_filters, setPopularityFilters] = useStorageString(
-    "popularity_filters",
-    "",
-  );
-  const [top_ranking_order, setTopRankingOrder] = useStorageString(
-    "top_ranking_order",
-    "",
-  );
-  const [mojo_rank_order, setMojoRankOrder] = useStorageString(
-    "mojo_rank_order",
-    "",
-  );
-  const [ratings_filters, setRatingsFilters] = useStorageString(
-    "ratings_filters",
-    "",
-  );
-  const [release_date, setReleaseDate] = useStorageString(
-    "release_date",
-    config.release_date,
-  );
-  const [production_companies_value, setProductionCompaniesValue] =
-    useStorageString("production_companies", "");
-  const [runtime_value, setRuntimeValue] = useStorageString("runtime", "");
-  const [seasons_number, setSeasonsNumber] = useStorageString(
-    "seasons_number",
-    "",
-  );
-  const [status_value, setStatusValue] = useStorageString("status", "");
-
-  useEffect(() => {
-    if (typeof api_key_query !== "undefined") setApiKey(api_key_query);
-    if (typeof directors_query !== "undefined")
-      setDirectorsValue(directors_query);
-    if (typeof genres_query !== "undefined") setGenresValue(genres_query);
-    if (typeof is_active_query !== "undefined") setIsActive(is_active_query);
-    if (typeof item_type_query !== "undefined") setItemType(item_type_query);
-    if (typeof minimum_ratings_query !== "undefined")
-      setMinRatingsValue(minimum_ratings_query);
-    if (typeof must_see_query !== "undefined") setMustSeeValue(must_see_query);
-    if (typeof platforms_query !== "undefined")
-      setPlatformsValue(platforms_query);
-    if (typeof popularity_filters_query !== "undefined")
-      setPopularityFilters(popularity_filters_query);
-    if (typeof top_ranking_order_query !== "undefined")
-      setTopRankingOrder(top_ranking_order_query);
-    if (typeof mojo_rank_order_query !== "undefined")
-      setMojoRankOrder(mojo_rank_order_query);
-    if (typeof ratings_filters_query !== "undefined")
-      setRatingsFilters(ratings_filters_query);
-    if (typeof release_date_query !== "undefined")
-      setReleaseDate(release_date_query);
-    if (typeof production_companies_query !== "undefined")
-      setProductionCompaniesValue(production_companies_query);
-    if (typeof runtime_query !== "undefined") setRuntimeValue(runtime_query);
-    if (typeof seasons_number_query !== "undefined")
-      setSeasonsNumber(seasons_number_query);
-    if (typeof status_query !== "undefined") setStatusValue(status_query);
-  }, [
-    setDirectorsValue,
-    setGenresValue,
-    setIsActive,
-    setItemType,
-    setMinRatingsValue,
-    setMustSeeValue,
-    setPlatformsValue,
-    setPopularityFilters,
-    setTopRankingOrder,
-    setMojoRankOrder,
-    setRatingsFilters,
-    setReleaseDate,
-    setProductionCompaniesValue,
-    setRuntimeValue,
-    setSeasonsNumber,
-    setStatusValue,
-  ]);
+  const [runtime_value] = useStorageString("runtime", "");
+  const [seasons_number] = useStorageString("seasons_number", "");
+  const [status_value] = useStorageString("status", "");
 
   const fetchUrl = getDataURL(
-    api_key,
+    query,
     directors_value,
     genres_value,
     is_active,

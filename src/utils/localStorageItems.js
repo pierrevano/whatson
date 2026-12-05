@@ -1,7 +1,6 @@
 import config from "../config";
 
 const localStorageItems = {
-  favorites: config.favorites,
   directors: "",
   genres: "",
   minimum_ratings: "",

@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import queryString from "query-string";
 import styled from "styled-components";
 import { Row } from "griding";
 import { useStorageString } from "utils/useStorageString";
@@ -33,7 +35,14 @@ const Searchbar = styled(Search)`
  * @returns {JSX.Element} Search scaffold with results grid and optional helper text.
  */
 const SearchView = ({ isSearchable = true, kindURL = "multi" }) => {
+  const { search: locationSearch } = useLocation();
+  const query = queryString.parse(locationSearch);
+  const apiKey = new URLSearchParams(locationSearch).get("api_key");
   useEffect(() => restoreDetailReturnScroll(getCurrentLocationKey()), []);
+
+  useEffect(() => {
+    if (apiKey) localStorage.setItem("api_key", apiKey);
+  }, [apiKey]);
 
   useEffect(() => {
     document.title = getTitleFromURL(kindURL);
@@ -105,6 +114,7 @@ const SearchView = ({ isSearchable = true, kindURL = "multi" }) => {
               setPage={setPage}
               isLastPage={pagesArray.slice(-1)[0] === page}
               kindURL={kindURL}
+              query={query}
             />
           ))}
         </Row>

@@ -77,8 +77,6 @@ const RatingBadge = ({ id, kindURL, ...props }) => {
 
   const rottentomatoes_url = item?.rotten_tomatoes?.url;
   const rottentomatoes_users_rating = item?.rotten_tomatoes?.users_rating;
-  const rottentomatoes_users_rating_count =
-    item?.rotten_tomatoes?.users_rating_count;
   const rottentomatoes_critics_rating = item?.rotten_tomatoes?.critics_rating;
   const rottentomatoes_critics_rating_count =
     item?.rotten_tomatoes?.critics_rating_count;
@@ -141,7 +139,6 @@ const RatingBadge = ({ id, kindURL, ...props }) => {
     rottentomatoes_critics_rating,
     rottentomatoes_url,
     rottentomatoes_users_rating,
-    rottentomatoes_users_rating_count,
     rottentomatoes_critics_rating_count,
     senscritique_url,
     senscritique_users_rating,

@@ -316,36 +316,6 @@ const SearchView = () => {
     return { status, tone, message: messageContent };
   };
 
-  const addFavoritesFromPayload = (items) => {
-    if (!items) {
-      return 0;
-    }
-
-    const normalized = Array.isArray(items)
-      ? items
-          .map((item) =>
-            typeof item === "string" || typeof item === "number"
-              ? `${item}`.trim()
-              : "",
-          )
-          .filter(Boolean)
-      : [];
-
-    if (!normalized.length) {
-      return 0;
-    }
-
-    const existing = new Set(favoritesSet);
-    const uniqueNew = normalized.filter((item) => !existing.has(item));
-
-    if (!uniqueNew.length) {
-      return 0;
-    }
-
-    favoritesActions.addMany(uniqueNew);
-    return uniqueNew.length;
-  };
-
   const openCsvDialog = () => {
     setCsvImportState(defaultImportState);
     setCsvFile(null);
@@ -405,7 +375,7 @@ const SearchView = () => {
         : [];
       const totalImported =
         typeof response?.total === "number" ? response.total : null;
-      const added = addFavoritesFromPayload(importedFavorites);
+      const added = favoritesActions.addMany(importedFavorites);
       const matchedCount = importedFavorites.length;
       const feedback = buildImportFeedback({
         added,

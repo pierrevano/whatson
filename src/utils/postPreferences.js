@@ -6,7 +6,7 @@ import config from "../config";
  *
  * @param {Object} preferences - Preferences to be posted.
  * @param {Object} user - Authenticated user object.
- * @returns {Promise<void>} - A promise that resolves when the preferences have been posted.
+ * @returns {Promise<void>} - A promise that resolves when the request finishes.
  */
 async function postPreferences(preferences, user) {
   try {
@@ -30,8 +30,6 @@ async function postPreferences(preferences, user) {
           body: JSON.stringify(updatedPreferences),
         },
       );
-
-      localStorage.setItem("updated_at", new Date().toISOString());
     }
   } catch {}
 }

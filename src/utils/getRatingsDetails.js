@@ -23,7 +23,6 @@ export const getRatingsDetails = (
   rottentomatoes_critics_rating,
   rottentomatoes_url,
   rottentomatoes_users_rating,
-  rottentomatoes_users_rating_count,
   rottentomatoes_critics_rating_count,
   senscritique_url,
   senscritique_users_rating,
@@ -124,7 +123,6 @@ export const getRatingsDetails = (
     {
       key: "rottentomatoes_users",
       rating: rottentomatoes_users_rating,
-      ratingCount: rottentomatoes_users_rating_count,
     },
     {
       key: "rottentomatoes_critics",

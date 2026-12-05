@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
-import getAllLocalStorageItems from "./getAllLocalStorageItems";
-import postPreferences from "./postPreferences";
+import localStorageItems from "./localStorageItems";
+import { saveStoredPreferences } from "./preferences";
 
 /**
  * A custom React hook that allows for easy access to a value stored in local storage.
@@ -10,18 +10,27 @@ import postPreferences from "./postPreferences";
  * @returns An array containing the current value and a function to update the value.
  */
 export const useStorageString = (key = "key", initialValue = "") => {
-  const initial = () => window.localStorage.getItem(key) || initialValue;
+  const initial = () => window.localStorage.getItem(key) ?? initialValue;
   const [value, setValue] = useState(initial);
   const { isAuthenticated, user } = useAuth0();
+  const isAccountPreference = Object.hasOwn(localStorageItems, key);
+  const preferenceUser = isAuthenticated && isAccountPreference ? user : null;
 
-  useEffect(() => {
-    window.localStorage.setItem(key, value);
+  const updateValue = useCallback(
+    (nextValue) => {
+      const next =
+        typeof nextValue === "function"
+          ? nextValue(window.localStorage.getItem(key) ?? initialValue)
+          : nextValue;
+      setValue(next);
+      if (!isAccountPreference) {
+        window.localStorage.setItem(key, next);
+      } else if (typeof next === "string") {
+        saveStoredPreferences({ [key]: next }, preferenceUser);
+      }
+    },
+    [initialValue, isAccountPreference, key, preferenceUser],
+  );
 
-    if (isAuthenticated && user) {
-      const preferences = { ...getAllLocalStorageItems() };
-      postPreferences(preferences, user);
-    }
-  }, [value, key]);
-
-  return [value, setValue];
+  return [value, updateValue];
 };

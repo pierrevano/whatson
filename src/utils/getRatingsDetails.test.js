@@ -26,7 +26,6 @@ const buildArgs = () => [
   95, // rottentomatoes_critics_rating
   "rt-url", // rottentomatoes_url
   90, // rottentomatoes_users_rating
-  500, // rottentomatoes_users_rating_count
   40, // rottentomatoes_critics_rating_count
   "sc-url", // senscritique_url
   7.5, // senscritique_users_rating
@@ -73,6 +72,12 @@ describe("getRatingsDetails", () => {
       ]),
     );
     expect(rowByName(detailsData, "IMDb users").rating).toBe(8.5);
+    expect(
+      rowByName(detailsData, "Rotten Tomatoes users").ratingCount,
+    ).toBeNull();
+    expect(rowByName(detailsData, "Rotten Tomatoes critics").ratingCount).toBe(
+      "40",
+    );
     // Trakt is the last rating argument, immediately before mojo.
     expect(rowByName(detailsData, "Trakt users").rating).toBe(82);
   });

@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useState } from "react";
+import { saveStoredPreferences } from "utils/preferences";
 
 export const ORDER_BY_OPTIONS = [
   {
@@ -13,64 +14,35 @@ export const ORDER_BY_OPTIONS = [
   { label: "Mojo rank (low \u2192 high)", value: "mojo_rank_order:desc" },
 ];
 
-const normalize = (value) => value || "";
-
-export const useOrderBySelection = ({
-  topRankingOrder,
-  setTopRankingOrder,
-  mojoRankOrder,
-  setMojoRankOrder,
-  markAsChanged,
-}) => {
-  const currentOrderBySelection = useMemo(() => {
+export const useOrderBySelection = ({ markAsChanged, user }) => {
+  const [currentOrderBySelection, setCurrentOrderBySelection] = useState(() => {
+    const topRankingOrder = localStorage.getItem("top_ranking_order");
     if (topRankingOrder) {
       return `top_ranking_order:${topRankingOrder}`;
     }
 
-    if (mojoRankOrder) {
-      return `mojo_rank_order:${mojoRankOrder}`;
-    }
-
-    return null;
-  }, [mojoRankOrder, topRankingOrder]);
+    const mojoRankOrder = localStorage.getItem("mojo_rank_order");
+    return mojoRankOrder ? `mojo_rank_order:${mojoRankOrder}` : null;
+  });
 
   const handleOrderByChange = useCallback(
     (nextValue) => {
-      const normalizedNext = normalize(nextValue);
-      const normalizedCurrent = normalize(currentOrderBySelection);
-
-      if (normalizedCurrent === normalizedNext) {
+      const selection = nextValue || null;
+      if (currentOrderBySelection === selection) {
         return;
       }
 
-      if (topRankingOrder) {
-        setTopRankingOrder("");
-      }
+      const [param, order] = (selection ?? "").split(":");
 
-      if (mojoRankOrder) {
-        setMojoRankOrder("");
-      }
-
-      if (nextValue) {
-        const [param, order] = nextValue.split(":");
-
-        if (param === "top_ranking_order") {
-          setTopRankingOrder(order);
-        } else if (param === "mojo_rank_order") {
-          setMojoRankOrder(order);
-        }
-      }
-
+      const ranking = {
+        top_ranking_order: param === "top_ranking_order" ? order : "",
+        mojo_rank_order: param === "mojo_rank_order" ? order : "",
+      };
+      saveStoredPreferences(ranking, user);
+      setCurrentOrderBySelection(selection);
       markAsChanged?.();
     },
-    [
-      currentOrderBySelection,
-      markAsChanged,
-      mojoRankOrder,
-      setMojoRankOrder,
-      setTopRankingOrder,
-      topRankingOrder,
-    ],
+    [currentOrderBySelection, markAsChanged, user],
   );
 
   return {

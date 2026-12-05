@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import packageJson from "../../package.json";
-
-const majorVersion = "2.5.0";
+import { waitForPreferenceSaves } from "./preferences";
 
 /**
  * Refreshes the cache and reloads the current page.
@@ -20,7 +19,7 @@ const refreshCacheAndReload = () => {
   }
 
   if (typeof window !== "undefined" && window.location?.reload) {
-    window.location.reload(true);
+    waitForPreferenceSaves().then(() => window.location.reload(true));
   }
 };
 
@@ -44,12 +43,8 @@ const useCacheBuster = () => {
         if (meta?.version) {
           const metaVersion = parseVersion(meta.version);
           const packageVersion = parseVersion(packageJson.version);
-          const targetVersion = parseVersion(majorVersion);
 
           localStorage.setItem("version", metaVersion);
-          if (packageVersion < targetVersion) {
-            localStorage.clear();
-          }
 
           if (packageVersion < metaVersion) {
             if (window?.location?.reload) {

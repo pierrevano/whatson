@@ -13,6 +13,7 @@ import { trackAnalyticsEvent } from "utils/analytics";
 import { useAuth0 } from "@auth0/auth0-react";
 import LoggedIn from "components/Icon/LoggedIn";
 import LoggedOut from "components/Icon/LoggedOut";
+import { waitForPreferenceSaves } from "utils/preferences";
 
 const StickyContainer = styled(Container)`
   top: 0;
@@ -52,12 +53,13 @@ const Flex = styled.div`
   align-items: center;
 `;
 
-const setItemType = (type) => {
+const setItemType = async (type) => {
   localStorage.setItem("item_type", type);
 
   const homePageUrl = new URL(window.location.origin);
   homePageUrl.searchParams.set("item_type", type);
 
+  await waitForPreferenceSaves();
   window.history.replaceState({}, "", homePageUrl.href);
   window.location.href = homePageUrl.href;
 };
@@ -116,7 +118,11 @@ const Navbar = () => {
             role="img"
             aria-label="logo"
             style={{ position: "absolute", left: "45px" }}
-            onClick={() => (window.location.href = "/")}
+            onClick={async (event) => {
+              event.preventDefault();
+              await waitForPreferenceSaves();
+              window.location.href = "/";
+            }}
           >
             <img
               style={{ marginTop: "8px", maxWidth: "24px" }}
@@ -194,7 +200,8 @@ const Navbar = () => {
               ></span>
               <span
                 className="underlinedSpan"
-                onClick={() => {
+                onClick={async () => {
+                  await waitForPreferenceSaves();
                   logout({ returnTo: window.location.origin });
                   trackAnalyticsEvent("logout_clicked");
                 }}

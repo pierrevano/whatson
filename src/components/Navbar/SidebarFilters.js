@@ -13,6 +13,7 @@ import { useStorageString } from "utils/useStorageString";
 import config from "../../config";
 import Filter from "components/Icon/Filter";
 import initializeLocalStorage from "./initializeLocalStorage";
+import { waitForPreferenceSaves } from "utils/preferences";
 import styled from "styled-components";
 import {
   buildGroupedItems,
@@ -144,14 +145,6 @@ const SidebarFilters = () => {
     "popularity_filters",
     "",
   );
-  const [top_ranking_order, setTopRankingOrder] = useStorageString(
-    "top_ranking_order",
-    "",
-  );
-  const [mojo_rank_order, setMojoRankOrder] = useStorageString(
-    "mojo_rank_order",
-    "",
-  );
   const [production_companies_value, setProductionCompaniesValue] =
     useStorageString("production_companies", "");
   const [ratings_filters, setRatingsFilters] = useStorageString(
@@ -269,7 +262,7 @@ const SidebarFilters = () => {
     handleRuntimeChange,
     handleRuntimeSlideEnd,
     handleRuntimeReset,
-    commitRuntimeSelection,
+    commitPendingRuntimeSelection,
     isRuntimeFilterActive,
   } = useRuntimeFilter({
     config,
@@ -279,13 +272,7 @@ const SidebarFilters = () => {
   });
 
   const { orderByOptions, currentOrderBySelection, handleOrderByChange } =
-    useOrderBySelection({
-      topRankingOrder: top_ranking_order,
-      setTopRankingOrder,
-      mojoRankOrder: mojo_rank_order,
-      setMojoRankOrder,
-      markAsChanged,
-    });
+    useOrderBySelection({ markAsChanged, user: isAuthenticated ? user : null });
 
   const orderByChipOptions = useMemo(
     () => [{ label: "Default order", value: "" }, ...orderByOptions],
@@ -358,13 +345,13 @@ const SidebarFilters = () => {
   );
 
   const handleSidebarHide = useCallback(() => {
-    const runtimeChanged = commitRuntimeSelection(runtimeRangeMinutes);
+    const runtimeChanged = commitPendingRuntimeSelection();
     setVisibleLeftFilters(false);
 
     if (hasChanges || runtimeChanged) {
-      setTimeout(() => window.location.reload(), 0);
+      waitForPreferenceSaves().then(() => window.location.reload());
     }
-  }, [commitRuntimeSelection, hasChanges, runtimeRangeMinutes]);
+  }, [commitPendingRuntimeSelection, hasChanges]);
 
   const accept = useCallback(() => {
     trackAnalyticsEvent("clear_preferences_accepted");

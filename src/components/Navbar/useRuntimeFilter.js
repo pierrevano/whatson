@@ -168,10 +168,6 @@ export const useRuntimeFilter = ({
 
       setRuntimeValue(nextValue);
 
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("runtime", nextValue);
-      }
-
       markAsChanged?.();
       return true;
     },
@@ -200,6 +196,18 @@ export const useRuntimeFilter = ({
     [commitRuntimeSelection],
   );
 
+  const commitPendingRuntimeSelection = useCallback(
+    () =>
+      !areRangesEqual(runtimeRangeMinutes, parseRuntimeStorage(runtimeValue)) &&
+      commitRuntimeSelection(runtimeRangeMinutes),
+    [
+      commitRuntimeSelection,
+      parseRuntimeStorage,
+      runtimeRangeMinutes,
+      runtimeValue,
+    ],
+  );
+
   const handleRuntimeReset = useCallback(() => {
     commitRuntimeSelection(getDefaultRuntimeRange());
   }, [commitRuntimeSelection, getDefaultRuntimeRange]);
@@ -218,7 +226,7 @@ export const useRuntimeFilter = ({
     handleRuntimeChange,
     handleRuntimeSlideEnd,
     handleRuntimeReset,
-    commitRuntimeSelection,
+    commitPendingRuntimeSelection,
     isRuntimeFilterActive,
     sanitizeRuntimeRange,
     getDefaultRuntimeRange,

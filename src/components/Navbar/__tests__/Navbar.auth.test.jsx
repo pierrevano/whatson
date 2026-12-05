@@ -1,6 +1,6 @@
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "styled-components";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import Navbar from "../index";
 import * as theme from "../../../theme";
@@ -88,9 +88,11 @@ describe("Navbar auth0 controls", () => {
 
     fireEvent.click(screen.getByText("Logout"));
 
-    expect(mockLogout).toHaveBeenCalledWith({
-      returnTo: window.location.origin,
-    });
+    await waitFor(() =>
+      expect(mockLogout).toHaveBeenCalledWith({
+        returnTo: window.location.origin,
+      }),
+    );
     expect(trackAnalyticsEvent).toHaveBeenCalledWith("logout_clicked");
   });
 });

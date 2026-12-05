@@ -1,14 +1,13 @@
-const addParameter = (queryValue, queryAlternate, paramName) => {
-  if (queryValue) {
-    return `${paramName}=${queryValue}&`;
-  } else if (typeof queryAlternate !== "undefined") {
-    return `${paramName}=${queryAlternate}&`;
-  }
-  return "";
+const resolveParameter = (savedValue, queryValue) =>
+  queryValue === undefined ? savedValue : queryValue;
+
+const addParameter = (savedValue, queryValue, paramName) => {
+  const value = resolveParameter(savedValue, queryValue);
+  return value ? `${paramName}=${value}&` : "";
 };
 
 const normalizeFilterValue = (value, paramName) =>
-  (value || "")
+  String(value || "")
     .split(",")
     .map((entry) => {
       const trimmed = entry.trim();
@@ -19,27 +18,13 @@ const normalizeFilterValue = (value, paramName) =>
     .filter(Boolean)
     .join(",");
 
-const handleEncodedFilters = (mainQuery, alternateQuery, paramName) => {
-  const normalizedMainQuery = normalizeFilterValue(mainQuery, paramName);
-  const normalizedAlternateQuery = normalizeFilterValue(
-    alternateQuery,
-    paramName,
-  );
-
-  if (normalizedMainQuery) {
-    return `${paramName}=${
-      paramName === "ratings_filters"
-        ? normalizedMainQuery
-        : encodeURIComponent(normalizedMainQuery)
-    }&`;
-  } else if (normalizedAlternateQuery) {
-    return `${paramName}=${
-      paramName === "ratings_filters"
-        ? normalizedAlternateQuery
-        : encodeURIComponent(normalizedAlternateQuery)
-    }&`;
-  }
-  return `${paramName}=all&`;
+const handleEncodedFilters = (savedValue, queryValue, paramName) => {
+  const value =
+    normalizeFilterValue(resolveParameter(savedValue, queryValue), paramName) ||
+    "all";
+  return `${paramName}=${
+    paramName === "ratings_filters" ? value : encodeURIComponent(value)
+  }&`;
 };
 
 export const getParameters = (
@@ -102,8 +87,15 @@ export const getParameters = (
     "popularity_filters",
   );
 
-  const topRankingOrder = top_ranking_order || top_ranking_order_query;
-  const mojoRankOrder = mojo_rank_order || mojo_rank_order_query;
+  const hasRankingQuery =
+    top_ranking_order_query !== undefined ||
+    mojo_rank_order_query !== undefined;
+  const topRankingOrder = hasRankingQuery
+    ? top_ranking_order_query
+    : top_ranking_order;
+  const mojoRankOrder = hasRankingQuery
+    ? mojo_rank_order_query
+    : mojo_rank_order;
 
   const sortBy =
     sort_by_query ||

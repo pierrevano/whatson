@@ -1,3 +1,5 @@
+import { waitForPreferenceSaves } from "utils/preferences";
+
 const isLocalhost = Boolean(
   window.location.hostname === "localhost" ||
   window.location.hostname === "[::1]" ||
@@ -69,7 +71,8 @@ function checkValidServiceWorker(swUrl, config) {
         (contentType != null && contentType.indexOf("javascript") === -1)
       ) {
         navigator.serviceWorker.ready.then((registration) => {
-          registration.unregister().then(() => {
+          registration.unregister().then(async () => {
+            await waitForPreferenceSaves();
             window.location.reload();
           });
         });

@@ -1,62 +1,94 @@
-import createStorage from "context-storage";
 import { useAuth0 } from "@auth0/auth0-react";
-import getAllLocalStorageItems from "./getAllLocalStorageItems";
-import postPreferences from "./postPreferences";
+import { createContext, useCallback, useContext, useState } from "react";
+import { savePreferences } from "./preferences";
 
-/**
- * Creates a storage provider and hook for managing a set of favorites.
- * @returns {[Provider, useStorage]} - A tuple containing the storage provider and the useStorage hook.
- */
-const [Provider, useStorage] = createStorage(
-  "favorites",
-  new Set(),
-  (key, value) =>
-    key === "" && value === null
-      ? new Set()
-      : Array.isArray(value)
-        ? new Set(value)
-        : value,
-  (_key, value) => (value instanceof Set ? [...value].sort() : value),
-);
+const storageKey = "favorites";
+const StorageContext = createContext([new Set(), () => {}]);
+
+const parseFavorites = (value) => {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(value) ? value : [];
+};
+
+const readFavorites = () =>
+  new Set(parseFavorites(localStorage.getItem(storageKey)));
+
+/** Provides the favorites stored in this browser. */
+const Provider = ({ children }) => {
+  const [value, setValue] = useState(readFavorites);
+
+  const updateFavorites = useCallback((update) => {
+    const current = readFavorites();
+    const next = update(current);
+    if (next !== current) {
+      localStorage.setItem(storageKey, JSON.stringify([...next].sort()));
+    }
+    setValue(next);
+  }, []);
+
+  return (
+    <StorageContext.Provider value={[value, updateFavorites]}>
+      {children}
+    </StorageContext.Provider>
+  );
+};
+
+const useStorage = () => useContext(StorageContext);
+
+const changedFavorites = new Set();
+
+const useRestoreFavorites = () => {
+  const [, setValue] = useStorage();
+
+  return useCallback(
+    ({ favorites, removed_favorites }) => {
+      const saved = parseFavorites(favorites);
+
+      setValue((current) => {
+        const restored = new Set(current);
+        for (const id of Array.isArray(removed_favorites)
+          ? removed_favorites
+          : []) {
+          if (!changedFavorites.has(id)) restored.delete(id);
+        }
+        for (const id of saved) {
+          if (!changedFavorites.has(id)) restored.add(id);
+        }
+        const hasChanges =
+          restored.size !== current.size ||
+          [...restored].some((id) => !current.has(id));
+        return hasChanges ? restored : current;
+      });
+    },
+    [setValue],
+  );
+};
 
 const useFavorites = () => {
   const [value, setValue] = useStorage();
 
   const { isAuthenticated, user } = useAuth0();
 
-  const synchronizePreferences = (newValue) => {
-    if (isAuthenticated && user) {
-      const preferences = {
-        ...getAllLocalStorageItems(),
-        favorites: JSON.stringify([...newValue]),
-      };
-      postPreferences(preferences, user);
-    }
+  const synchronizePreferences = (changes) => {
+    if (isAuthenticated) savePreferences(changes, user);
   };
 
   const add = (item) => {
-    const newValue = new Set(value).add(item);
-    setValue(newValue);
-    synchronizePreferences(newValue);
+    changedFavorites.add(item);
+    setValue((current) => new Set(current).add(item));
+    synchronizePreferences({ add_favorites: [item] });
   };
 
   const addMany = (items) => {
-    if (!items) {
-      return;
-    }
-
-    const entries = Array.isArray(items)
-      ? items
-      : items instanceof Set
-        ? [...items]
-        : [];
-
-    if (!entries.length) {
-      return;
-    }
-
-    const newValue = new Set(value);
-    let hasChanges = false;
+    const entries = Array.isArray(items) || items instanceof Set ? items : [];
+    const existing = readFavorites();
+    const additions = new Set();
 
     entries.forEach((entry) => {
       if (typeof entry !== "string" && typeof entry !== "number") {
@@ -65,27 +97,28 @@ const useFavorites = () => {
 
       const normalized = `${entry}`.trim();
 
-      if (!normalized || newValue.has(normalized)) {
-        return;
+      if (normalized && !existing.has(normalized)) {
+        additions.add(normalized);
       }
-
-      newValue.add(normalized);
-      hasChanges = true;
     });
 
-    if (!hasChanges) {
-      return;
+    if (additions.size) {
+      additions.forEach((id) => changedFavorites.add(id));
+      setValue((current) => new Set([...current, ...additions]));
+      synchronizePreferences({ add_favorites: [...additions] });
     }
 
-    setValue(newValue);
-    synchronizePreferences(newValue);
+    return additions.size;
   };
 
   const remove = (item) => {
-    const newValue = new Set(value);
-    newValue.delete(item);
-    setValue(newValue);
-    synchronizePreferences(newValue);
+    changedFavorites.add(item);
+    setValue((current) => {
+      const next = new Set(current);
+      next.delete(item);
+      return next;
+    });
+    synchronizePreferences({ remove_favorite: item });
   };
 
   const toggle = (item) => {
@@ -108,4 +141,4 @@ const useFavoriteState = (item) => {
   return [value.has(i), actions];
 };
 
-export { useFavorites, useFavoriteState, Provider };
+export { useFavorites, useFavoriteState, useRestoreFavorites, Provider };

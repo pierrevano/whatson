@@ -120,24 +120,23 @@ const DetailView = ({ id, kindURL }) => {
   const kind = getKindByURL(kindURL);
 
   const queryStringParsed = queryString.parse(window.location.search);
-  const api_key_query = queryStringParsed.api_key;
+  const api_key_query = new URLSearchParams(window.location.search).get(
+    "api_key",
+  );
   const ratings_filters_query = queryStringParsed.ratings_filters;
 
-  const [, setApiKey] = useStorageString("api_key", "");
-  const [ratings_filters, setRatingsFilters] = useStorageString(
-    "ratings_filters",
-    "",
-  );
+  const [ratings_filters] = useStorageString("ratings_filters", "");
   useEffect(() => {
-    if (typeof api_key_query !== "undefined") setApiKey(api_key_query);
-    if (typeof ratings_filters_query !== "undefined")
-      setRatingsFilters(ratings_filters_query);
-  });
+    if (api_key_query) localStorage.setItem("api_key", api_key_query);
+  }, [api_key_query]);
 
   const parameters = new URLSearchParams({
     append_to_response:
       "highest_episode,last_episode,lowest_episode,mojo,next_episode,platforms_links,tagline,trailer",
-    ratings_filters: ratings_filters_query || ratings_filters || "all",
+    ratings_filters:
+      (ratings_filters_query === undefined
+        ? ratings_filters
+        : ratings_filters_query) || "all",
   });
 
   const { data: data_from_render } = useFetchWithStatusCode(
@@ -187,8 +186,6 @@ const DetailView = ({ id, kindURL }) => {
   const rottentomatoes_url = data_from_render?.rotten_tomatoes?.url;
   const rottentomatoes_users_rating =
     data_from_render?.rotten_tomatoes?.users_rating;
-  const rottentomatoes_users_rating_count =
-    data_from_render?.rotten_tomatoes?.users_rating_count;
   const rottentomatoes_critics_rating =
     data_from_render?.rotten_tomatoes?.critics_rating;
   const rottentomatoes_critics_rating_count =
@@ -335,7 +332,6 @@ const DetailView = ({ id, kindURL }) => {
     rottentomatoes_critics_rating,
     rottentomatoes_url,
     rottentomatoes_users_rating,
-    rottentomatoes_users_rating_count,
     rottentomatoes_critics_rating_count,
     senscritique_url,
     senscritique_users_rating,
